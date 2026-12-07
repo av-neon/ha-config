@@ -1,0 +1,287 @@
+# ----------------------- движение на кухне  рабочая область -------------------
+# ## Включение
+# - alias: motion_kitchen_rab_pov_on
+#   initial_state: true
+#   trigger:
+#     - platform: state
+#       entity_id: binary_sensor.kitchen_motion_rab_zona
+#       from: 'off'
+#       to: 'on'
+#   action:
+#     - service: switch.turn_on
+# #включение первого канала на реле
+#       entity_id: switch.kukhnia_svet_rabochaia_zona_l1
+
+# ## Выключение
+# - alias: motion_kitchen_rab_pov_off
+#   initial_state: true
+#   trigger:
+#     - platform: state
+#       entity_id: binary_sensor.kitchen_motion_rab_zona
+#       from: 'on'
+#       to: 'off'
+#       for:
+#         minutes: 3
+#   action:
+#     - service: switch.turn_off
+# #выключение первого канала на реле
+#       entity_id: switch.kukhnia_svet_rabochaia_zona_l1
+
+# -------------------------- движение на кухне ---------------------------------
+# --------------------- включение/выключение подсветки -------------------------
+##Включение
+- alias: motion_kitchen_on
+  initial_state: true
+  trigger:
+    - platform: state
+      entity_id: binary_sensor.kitchen_motion_all
+      from: 'off'
+      to: 'on'
+  condition:
+    - condition: time
+      after: '20:00:00'
+      before: '06:00:00'
+    # - condition: numeric_state
+    #   entity_id: sensor.kukhnia_dvizhenie_illuminance_lux
+    #   below: 50
+  action:
+    - service: light.turn_on
+      entity_id: light.kitchen_lightstrip
+
+## Выключение
+- alias: motion_kitchen_off
+  initial_state: true
+  trigger:
+    - platform: state
+      entity_id: binary_sensor.kitchen_motion_all
+      from: 'on'
+      to: 'off'
+      for:
+         minutes: 1
+  condition:
+   - condition: state
+     entity_id: light.kitchen_lightstrip
+     state: 'on'
+  action:
+    - service: light.turn_off
+      entity_id: light.kitchen_lightstrip
+
+# ---------------------------- движение в подвале ------------------------------
+##Включение
+- alias: motion_podval_on
+  initial_state: true
+  trigger:
+    - platform: state
+      entity_id: binary_sensor.podval_motion
+      from: 'off'
+      to: 'on'
+  action:
+    - service: light.turn_on
+      entity_id: light.basement_lightstrip_big1
+    - service: light.turn_on
+      entity_id: light.basement_lightstrip_big2
+    - service: light.turn_on
+      entity_id: light.basement_lightstrip_1
+    - service: light.turn_on
+      entity_id: light.basement_lightstrip_2
+
+## Выключение
+- alias: motion_podval_off
+  initial_state: true
+  trigger:
+    - platform: state
+      entity_id: binary_sensor.podval_motion
+      from: 'on'
+      to: 'off'
+      for: "00:00:60"
+  action:
+    - service: light.turn_off
+      entity_id: light.basement_lightstrip_big1
+    - service: light.turn_off
+      entity_id: light.basement_lightstrip_big2
+    - service: light.turn_off
+      entity_id: light.basement_lightstrip_1
+    - service: light.turn_off
+      entity_id: light.basement_lightstrip_2
+
+# ----------------------------- движение в тамбуре -----------------------------
+##Включение
+- alias: motion_tamb_on
+  initial_state: true
+  trigger:
+    - platform: state
+      entity_id: binary_sensor.tambur_dvizhenie_occupancy
+      from: 'off'
+      to: 'on'
+  condition:
+    - condition: time
+      after: '19:00:00'
+      before: '06:00:00'
+    - condition: numeric_state
+      entity_id: sensor.tambur_dvizhenie_illuminance_lux
+      below: 50
+  action:
+    - service: switch.turn_on
+      entity_id: switch.tambur_vykliuchatel
+
+## Выключение
+- alias: motion_tamb_off
+  initial_state: true
+  trigger:
+    - platform: state
+      entity_id: binary_sensor.tambur_dvizhenie_occupancy
+      from: 'on'
+      to: 'off'
+      for: "00:00:15"
+  condition:
+   - condition: state
+     entity_id: switch.tambur_vykliuchatel
+     state: 'on'
+  action:
+    - service: switch.turn_off
+      entity_id: switch.tambur_vykliuchatel
+
+
+## ---------------- Присутствие в области рабочей зоны на кухне  ---------------
+#Включение
+- alias: kitchen_presence_workzone_on
+  initial_state: true
+  trigger:
+    - platform: state
+      entity_id: binary_sensor.kitchen_human_presence_presence
+      from: 'off'
+      to: 'on'
+  action:
+    - service: switch.turn_on
+#включение первого канала на реле
+      entity_id: switch.kitchen_light_workarea_l1
+
+## Выключение
+- alias: kitchen_presence_workzone_off
+  initial_state: true
+  trigger:
+    - platform: state
+      entity_id: binary_sensor.kitchen_human_presence_presence
+      from: 'on'
+      to: 'off'
+      for:
+        minutes: 1
+  action:
+    - service: switch.turn_off
+#выключение первого канала на реле
+      entity_id: switch.kitchen_light_workarea_l1
+
+## ------------------------ Присутствие в санузле 1 этаж  ----------------------
+#Включение: яркость спотов по освещённости ДО включения света, ночью минимальная
+- id: motion_wc_on
+  alias: motion_wc_on
+  description: >-
+    Читает освещённость до включения света. Светлее порога «светло» — свет не включается.
+    Иначе включает реле спотов, ждёт DL1/DL2 и задаёт яркость: ниже порога «темно» 100%,
+    между порогами плавно до минимальной дневной; ночью — ночная яркость.
+  mode: single
+  max_exceeded: silent
+  triggers:
+    - trigger: state
+      entity_id: binary_sensor.wc_human_presence_presence
+      from: "off"
+      to: "on"
+    # дверь открыли: срабатывает, даже если датчик присутствия "залип" во включённом состоянии
+    - trigger: state
+      entity_id: binary_sensor.wc_door_contact
+      from: "off"
+      to: "on"
+  conditions:
+    # реле уже включено вручную — датчик видит свет спотов, ничего не делаем
+    - condition: state
+      entity_id: switch.wc1
+      state: "off"
+  actions:
+    # свет выключили меньше 20 с назад: датчик ещё видит остаточный свет,
+    # просто включаем реле (споты вернутся к прежней яркости)
+    - if:
+        - condition: template
+          value_template: "{{ (now() - states.switch.wc1.last_changed).total_seconds() < 20 }}"
+      then:
+        - action: switch.turn_on
+          target:
+            entity_id: switch.wc1
+        - stop: "Повторный вход сразу после выключения"
+    - if:
+        - condition: numeric_state
+          entity_id: sensor.wc1_lighting_illuminance
+          above: input_number.sanuzel_porog_svetlo
+      then:
+        - stop: "Достаточно светло — свет не включаем"
+    - variables:
+        lux: "{{ states('sensor.wc1_lighting_illuminance') | float(0) }}"
+        dark: "{{ states('input_number.sanuzel_porog_temno') | float(5) }}"
+        bright: "{{ states('input_number.sanuzel_porog_svetlo') | float(50) }}"
+        min_day: "{{ states('input_number.sanuzel_minimalnaia_dnevnaia_iarkost') | float(30) }}"
+        night_pct: "{{ states('input_number.sanuzel_nochnaia_iarkost') | int(10) }}"
+        day_pct: >-
+          {% if lux <= dark or bright <= dark %}100{% else %}{{ [min_day, [100, (100 - (lux - dark) / (bright - dark) * (100 - min_day)) | round(0)] | min] | max | int }}{% endif %}
+    - action: switch.turn_on
+      target:
+        entity_id: switch.wc1
+    # споты Yeelight mesh появляются в сети через ~5 с после подачи питания
+    - wait_template: "{{ not is_state('light.wc_light1', 'unavailable') and not is_state('light.wc_light2', 'unavailable') }}"
+      timeout:
+        seconds: 20
+      continue_on_timeout: false
+    - delay:
+        seconds: 1
+    - if:
+        - condition: time
+          after: input_datetime.sanuzel_nachalo_nochnogo_rezhima
+          before: input_datetime.sanuzel_konets_nochnogo_rezhima
+      then:
+        - action: light.turn_on
+          target:
+            entity_id: [light.wc_light1, light.wc_light2]
+          data:
+            brightness_pct: "{{ night_pct }}"
+      else:
+        - action: light.turn_on
+          target:
+            entity_id: [light.wc_light1, light.wc_light2]
+          data:
+            brightness_pct: "{{ day_pct }}"
+
+## Выключение
+- id: motion_wc_off
+  alias: motion_wc_off
+  description: >-
+    Выключает реле спотов, когда присутствия нет. Подстраховки: дверь открыли, но никто не зашёл
+    (присутствия нет 1 мин после включения); датчик "залип" в static без движения 30 мин.
+  mode: single
+  max_exceeded: silent
+  triggers:
+    # только to: off — ловит и возврат из unavailable
+    - trigger: state
+      entity_id: binary_sensor.wc_human_presence_presence
+      to: "off"
+    - trigger: state
+      entity_id: switch.wc1
+      to: "on"
+      for: "00:01:00"
+      id: no_entry
+    - trigger: state
+      entity_id: sensor.wc_human_presence_motion_state
+      to: static
+      for: "00:30:00"
+      id: stuck_static
+  conditions:
+    - condition: state
+      entity_id: switch.wc1
+      state: "on"
+    - or:
+        - condition: trigger
+          id: stuck_static
+        - condition: state
+          entity_id: binary_sensor.wc_human_presence_presence
+          state: "off"
+  actions:
+    - action: switch.turn_off
+      target:
+        entity_id: switch.wc1

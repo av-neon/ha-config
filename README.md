@@ -35,3 +35,27 @@
 - Состояние хранится в `localStorage` браузера, переживает перезагрузку страницы.
 
 Все параметры описаны в шапке `www/gate-anim-card.js`.
+
+## Свет в санузле по освещённости
+
+`includes/automation/motion.yaml` → `/config/includes/automation/motion.yaml` (автоматизации по движению/присутствию).
+
+`motion_wc_on`: при появлении присутствия (`binary_sensor.wc_human_presence_presence`) читает освещённость `sensor.wc1_lighting_illuminance` до включения света. Если светлее порога «светло», свет не включается. Иначе включает реле спотов `switch.wc1`, ждёт, пока DL1/DL2 появятся в сети (~5 с), и задаёт яркость:
+
+- ниже порога «темно» 100%, между порогами плавно до «минимальной дневной яркости»;
+- в ночное время (по умолчанию 22:00–07:00) ночная яркость;
+- если свет выключили меньше 20 с назад, просто включает реле (датчик ещё видит остаточный свет);
+- срабатывает и на открытие двери `binary_sensor.wc_door_contact`, на случай если датчик присутствия ZG-204ZM «залип» в `on`.
+
+`motion_wc_off` выключает реле, когда присутствие стало `off` (в том числе после unavailable), через минуту после включения, если присутствия так и нет (дверь открыли, никто не зашёл), и после 30 минут `static` без движения (защита от залипания радара).
+
+Настройки (помощники в зоне «Санузел», созданы в UI):
+
+| Помощник | По умолчанию |
+|---|---|
+| `input_number.sanuzel_porog_svetlo` | 50 lx |
+| `input_number.sanuzel_porog_temno` | 5 lx |
+| `input_number.sanuzel_minimalnaia_dnevnaia_iarkost` | 30% |
+| `input_number.sanuzel_nochnaia_iarkost` | 10% |
+| `input_datetime.sanuzel_nachalo_nochnogo_rezhima` | 22:00 |
+| `input_datetime.sanuzel_konets_nochnogo_rezhima` | 07:00 |
