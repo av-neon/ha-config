@@ -1,0 +1,95 @@
+# Вкладка «Ворота» для основного дашборда (ui-lovelace.yaml подключает её через !include).
+# Карточка: /local/gate-anim-card.js (ресурс в configuration.yaml).
+title: Ворота
+path: gates
+icon: mdi:gate
+type: sections
+max_columns: 3
+sections:
+  - type: grid
+    cards:
+      - type: custom:gate-anim-card
+        entity: cover.main_gate
+        style: swing
+        name: Главные ворота
+        press_entity: switch.main_gate
+        travel_time: 17
+        tap_lock: 4
+        grid_options:
+          columns: full
+  - type: grid
+    cards:
+      - type: custom:gate-anim-card
+        entity: cover.garage_door_left
+        style: roller
+        name: Гараж - Левый
+        press_entity: switch.garage_door_left
+        press_service: toggle
+        travel_time: 22
+        tap_lock: 4
+        grid_options:
+          columns: full
+  - type: grid
+    cards:
+      - type: custom:gate-anim-card
+        entity: cover.garage_door_right
+        style: roller
+        name: Гараж - Правый
+        press_entity: switch.garage_door_right
+        press_service: toggle
+        travel_time: 22
+        tap_lock: 4
+        grid_options:
+          columns: full
+
+  # Свет в гараже и на крыльце (как в lovelace/01_garage.yaml)
+  - type: grid
+    cards:
+    #   - type: heading
+        # heading: Свет
+        # icon: mdi:lightbulb-group
+      - type: custom:mushroom-light-card
+        entity: switch.garazh_vykliuchatel_spoty
+        icon: mdi:light-recessed
+        name: Свет в Гараже
+        secondary_info: last-changed
+        tap_action:
+          action: toggle
+        card_mod:
+          style:
+            mushroom-shape-icon$: |
+              .shape {
+                box-shadow: 0px 2px 4px 0px rgba(0,0,0,0.36) !important;
+              }
+        grid_options:
+          columns: full
+      - type: custom:mushroom-light-card
+        entity: switch.porch_1_switch
+        icon: mdi:light-recessed
+        name: Крыльцо 1
+        secondary_info: last-changed
+        tap_action:
+          action: toggle
+        card_mod:
+          style:
+            mushroom-shape-icon$: |
+              .shape {
+                box-shadow: 0px 2px 4px 0px rgba(0,0,0,0.36) !important;
+              }
+        grid_options:
+          columns: 6
+      - type: custom:mushroom-light-card
+        entity: switch.porch_2_switch
+        icon: mdi:light-recessed
+        name: Крыльцо 2
+        secondary_info: last-changed
+        tap_action:
+          action: toggle
+        card_mod:
+          style:
+            mushroom-shape-icon$: |
+              .shape {
+                box-shadow: 0px 2px 4px 0px rgba(0,0,0,0.36) !important;
+              }
+        grid_options:
+          columns: 6
