@@ -1,0 +1,113 @@
+# Защита от самопроизвольного включения света при перезапуске HA / Zigbee2MQTT.
+#
+# 1. binary_sensor.zigbee_settled — "on", когда мост Z2M на связи дольше 3 минут.
+#    Пока он "off" (первые 3 минуты после старта HA или Z2M), автоматизации по
+#    движению не включают свет: Z2M в это время публикует состояния из кэша, и
+#    датчики движения приходят как "on" без реального движения.
+# 2. sensor.light_restart_memory — запоминает, какой свет был включён (обновляется
+#    раз в минуту, только когда система стабильна; переживает перезапуск).
+# 3. Автоматизация light_restart_guard — если в первые 3 минуты после старта
+#    свет из списка пришёл как "on", а до перезапуска был выключен, выключает его
+#    и создаёт уведомление.
+light_restart_guard:
+  group:
+    light_restart_guard_lights:
+      name: Свет под защитой от перезапуска
+      entities: &guard_lights
+        - switch.garazh_vykliuchatel_spoty
+        - switch.tambur_vykliuchatel
+        - switch.outside_light_1_switch
+        - switch.pristroika_svet
+        - switch.porch_1_switch
+        - switch.porch_2_switch
+        - switch.child_balcony
+        - switch.child_downlight
+        - switch.kitchen_downlight
+        - switch.kitchen_luster
+        - switch.outside_balcony_2nd_floor
+        - switch.2nd_floor_ironingroom
+        - switch.guestroom_downlight
+        - switch.guestroom_chandelier
+        - switch.officeroom_downlight
+        - switch.officeroom_chandelier
+        - switch.wc1
+        - switch.kitchen_light_workarea_l1
+        - switch.kitchen_light_workarea_l2
+        - switch.zal_liustra_verkh
+        - switch.hall_chandelier_1floor
+        - switch.hall_downlight_down_1floor
+        - switch.hall_downlight_down_2floor
+        - switch.hall_downlight_up_11floor
+        - switch.hall_downlight_up_2floor
+        - switch.entrance_hall
+        - switch.badroom_downlight
+        - switch.basement_lightstrip
+        - light.kitchen_lightstrip
+
+  template:
+    - binary_sensor:
+        - name: zigbee_settled
+          unique_id: light_restart_guard_zigbee_settled
+          icon: mdi:timer-sand-complete
+          state: "{{ is_state('binary_sensor.zigbee2mqtt_bridge_connection_state', 'on') }}"
+          delay_on: "00:03:00"
+
+    - triggers:
+        - trigger: time_pattern
+          minutes: "/1"
+      conditions:
+        - condition: state
+          entity_id: binary_sensor.zigbee_settled
+          state: "on"
+      sensor:
+        - name: light_restart_memory
+          unique_id: light_restart_guard_memory
+          icon: mdi:lightbulb-group-outline
+          state: >-
+            {{ (state_attr('group.light_restart_guard_lights', 'entity_id') or []) | select('is_state', 'on') | list | count }}
+          attributes:
+            on_list: >-
+              {%- set lights = state_attr('group.light_restart_guard_lights', 'entity_id') or [] -%}
+              {%- set prev = (this.attributes.on_list if this.attributes is defined and this.attributes.on_list is defined else []) -%}
+              {%- set ns = namespace(l=[]) -%}
+              {%- for e in lights -%}
+                {%- set s = states(e) -%}
+                {%- if s == 'on' or (s in ['unknown', 'unavailable'] and e in prev) -%}
+                  {%- set ns.l = ns.l + [e] -%}
+                {%- endif -%}
+              {%- endfor -%}
+              {{ ns.l }}
+
+  automation:
+    - id: light_restart_guard
+      alias: Защита света при перезапуске
+      description: >-
+        В первые 3 минуты после старта HA/Z2M выключает свет, который пришёл
+        включённым, хотя до перезапуска был выключен.
+      mode: parallel
+      triggers:
+        - trigger: state
+          entity_id: *guard_lights
+          from: ["unknown", "unavailable"]
+          to: "on"
+      conditions:
+        - condition: state
+          entity_id: binary_sensor.zigbee_settled
+          state: "off"
+        # память должна быть восстановлена, иначе ничего не трогаем
+        - condition: template
+          value_template: "{{ state_attr('sensor.light_restart_memory', 'on_list') is list }}"
+        - condition: template
+          value_template: "{{ trigger.entity_id not in state_attr('sensor.light_restart_memory', 'on_list') }}"
+      actions:
+        - action: homeassistant.turn_off
+          target:
+            entity_id: "{{ trigger.entity_id }}"
+        - action: persistent_notification.create
+          data:
+            notification_id: "light_restart_guard_{{ trigger.entity_id }}"
+            title: Свет включился после перезапуска
+            message: >-
+              {{ state_attr(trigger.entity_id, 'friendly_name') or trigger.entity_id }}
+              пришёл включённым в {{ now().strftime('%H:%M:%S') }}, хотя до перезапуска
+              был выключен. Выключен автоматически.

@@ -38,6 +38,11 @@
       from: 'off'
       to: 'on'
   condition:
+    # после перезапуска HA/Z2M датчик движения кухни приходит из кэша как "on" —
+    # первые 3 минуты после старта не включаем свет (binary_sensor.zigbee_settled)
+    - condition: state
+      entity_id: binary_sensor.zigbee_settled
+      state: 'on'
     - condition: time
       after: '20:00:00'
       before: '06:00:00'
@@ -75,6 +80,11 @@
       entity_id: binary_sensor.podval_motion
       from: 'off'
       to: 'on'
+  condition:
+    # защита от ложного "движения" из кэша Z2M сразу после перезапуска
+    - condition: state
+      entity_id: binary_sensor.zigbee_settled
+      state: 'on'
   action:
     - service: light.turn_on
       entity_id: light.basement_lightstrip_big1
