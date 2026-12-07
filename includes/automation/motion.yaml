@@ -186,6 +186,11 @@
       entity_id: binary_sensor.wc_human_presence_presence
       from: "off"
       to: "on"
+    # дверь открыли: срабатывает, даже если датчик присутствия "залип" во включённом состоянии
+    - trigger: state
+      entity_id: binary_sensor.wc_door_contact
+      from: "off"
+      to: "on"
   conditions:
     # реле уже включено вручную — датчик видит свет спотов, ничего не делаем
     - condition: state
@@ -244,13 +249,39 @@
             brightness_pct: "{{ day_pct }}"
 
 ## Выключение
-- alias: motion_wc_off
-  initial_state: true
-  trigger:
-    - platform: state
+- id: motion_wc_off
+  alias: motion_wc_off
+  description: >-
+    Выключает реле спотов, когда присутствия нет. Подстраховки: дверь открыли, но никто не зашёл
+    (присутствия нет 1 мин после включения); датчик "залип" в static без движения 30 мин.
+  mode: single
+  max_exceeded: silent
+  triggers:
+    # только to: off — ловит и возврат из unavailable
+    - trigger: state
       entity_id: binary_sensor.wc_human_presence_presence
-      from: 'on'
-      to: 'off'
-  action:
-    - service: switch.turn_off
+      to: "off"
+    - trigger: state
       entity_id: switch.wc1
+      to: "on"
+      for: "00:01:00"
+      id: no_entry
+    - trigger: state
+      entity_id: sensor.wc_human_presence_motion_state
+      to: static
+      for: "00:30:00"
+      id: stuck_static
+  conditions:
+    - condition: state
+      entity_id: switch.wc1
+      state: "on"
+    - or:
+        - condition: trigger
+          id: stuck_static
+        - condition: state
+          entity_id: binary_sensor.wc_human_presence_presence
+          state: "off"
+  actions:
+    - action: switch.turn_off
+      target:
+        entity_id: switch.wc1
