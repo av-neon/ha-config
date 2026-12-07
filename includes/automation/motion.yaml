@@ -31,7 +31,7 @@
 # --------------------- вечерняя подсветка (light.kitchen_lightstrip) -----------
 # Датчики: binary_sensor.kitchen_motion_all (два PIR RTCGQ11LM), радар ZG-204ZM у рабочей зоны,
 # радар у холодильника (binary_sensor.kitchen_emotion_air_occupancy).
-# Включение 20:00–06:00 от любого PIR или радара рабочей зоны.
+# Включение от заката до рассвета от любого PIR или радара рабочей зоны.
 # Выключение: PIR и оба радара молчат 1 минуту. Подстраховка от залипания радаров:
 # если PIR не видят движения 20 минут — выключаем, даже если радар ещё "on".
 
@@ -55,9 +55,10 @@
     - condition: state
       entity_id: binary_sensor.zigbee_settled
       state: "on"
-    - condition: time
-      after: "20:00:00"
-      before: "06:00:00"
+    # от заката до рассвета
+    - condition: state
+      entity_id: sun.sun
+      state: below_horizon
     - condition: state
       entity_id: light.kitchen_lightstrip
       state: "off"
