@@ -28,43 +28,84 @@
 #       entity_id: switch.kukhnia_svet_rabochaia_zona_l1
 
 # -------------------------- движение на кухне ---------------------------------
-# --------------------- включение/выключение подсветки -------------------------
+# --------------------- вечерняя подсветка (light.kitchen_lightstrip) -----------
+# Датчики: binary_sensor.kitchen_motion_all (два PIR RTCGQ11LM), радар ZG-204ZM у рабочей зоны,
+# радар у холодильника (binary_sensor.kitchen_emotion_air_occupancy).
+# Включение от заката до рассвета от любого PIR или радара рабочей зоны.
+# Выключение: PIR и оба радара молчат 1 минуту. Подстраховка от залипания радаров:
+# если PIR не видят движения 20 минут — выключаем, даже если радар ещё "on".
+
 ##Включение
-- alias: motion_kitchen_on
-  initial_state: true
-  trigger:
-    - platform: state
+- id: motion_kitchen_on
+  alias: motion_kitchen_on
+  mode: single
+  max_exceeded: silent
+  triggers:
+    - trigger: state
       entity_id: binary_sensor.kitchen_motion_all
-      from: 'off'
-      to: 'on'
-  condition:
-    - condition: time
-      after: '20:00:00'
-      before: '06:00:00'
-    # - condition: numeric_state
-    #   entity_id: sensor.kukhnia_dvizhenie_illuminance_lux
-    #   below: 50
-  action:
-    - service: light.turn_on
+      from: "off"
+      to: "on"
+    - trigger: state
+      entity_id: binary_sensor.kitchen_human_presence_presence
+      from: "off"
+      to: "on"
+  conditions:
+    # после перезапуска HA/Z2M датчики движения приходят из кэша как "on" —
+    # первые 3 минуты после старта не включаем свет (binary_sensor.zigbee_settled)
+    - condition: state
+      entity_id: binary_sensor.zigbee_settled
+      state: "on"
+    # от заката до рассвета
+    - condition: state
+      entity_id: sun.sun
+      state: below_horizon
+    - condition: state
       entity_id: light.kitchen_lightstrip
+      state: "off"
+  actions:
+    - action: light.turn_on
+      target:
+        entity_id: light.kitchen_lightstrip
 
 ## Выключение
-- alias: motion_kitchen_off
-  initial_state: true
-  trigger:
-    - platform: state
-      entity_id: binary_sensor.kitchen_motion_all
-      from: 'on'
-      to: 'off'
+- id: motion_kitchen_off
+  alias: motion_kitchen_off
+  mode: single
+  max_exceeded: silent
+  triggers:
+    - trigger: state
+      entity_id:
+        - binary_sensor.kitchen_motion_all
+        - binary_sensor.kitchen_human_presence_presence
+        - binary_sensor.kitchen_emotion_air_occupancy
+      to: "off"
       for:
-         minutes: 1
-  condition:
-   - condition: state
-     entity_id: light.kitchen_lightstrip
-     state: 'on'
-  action:
-    - service: light.turn_off
+        minutes: 1
+    - trigger: state
+      entity_id: binary_sensor.kitchen_motion_all
+      to: "off"
+      for:
+        minutes: 20
+      id: no_pir_20min
+  conditions:
+    - condition: state
       entity_id: light.kitchen_lightstrip
+      state: "on"
+    - or:
+        - condition: trigger
+          id: no_pir_20min
+        - condition: state
+          entity_id:
+            - binary_sensor.kitchen_motion_all
+            - binary_sensor.kitchen_human_presence_presence
+            - binary_sensor.kitchen_emotion_air_occupancy
+          state: "off"
+          for:
+            minutes: 1
+  actions:
+    - action: light.turn_off
+      target:
+        entity_id: light.kitchen_lightstrip
 
 # ---------------------------- движение в подвале ------------------------------
 ##Включение
@@ -75,6 +116,11 @@
       entity_id: binary_sensor.podval_motion
       from: 'off'
       to: 'on'
+  condition:
+    # защита от ложного "движения" из кэша Z2M сразу после перезапуска
+    - condition: state
+      entity_id: binary_sensor.zigbee_settled
+      state: 'on'
   action:
     - service: light.turn_on
       entity_id: light.basement_lightstrip_big1
@@ -143,33 +189,87 @@
 
 
 ## ---------------- Присутствие в области рабочей зоны на кухне  ---------------
+# Датчики: радар ZG-204ZM (binary_sensor.kitchen_human_presence_presence) и два PIR
+# RTCGQ11LM: «Кухня - движение рабочая зона» и «Кухня - движение».
+# Включение: радар ИЛИ PIR рабочей зоны (PIR срабатывает мгновенно, радар — через 3–11 с).
+# Выключение: только когда радар и оба PIR молчат 1 минуту подряд.
+# Подстраховка: радар «залип» в static, а PIR рабочей зоны не видит движения 30 мин — выключаем.
+
 #Включение
-- alias: kitchen_presence_workzone_on
-  initial_state: true
-  trigger:
-    - platform: state
+- id: kitchen_presence_workzone_on
+  alias: kitchen_presence_workzone_on
+  mode: single
+  max_exceeded: silent
+  triggers:
+    - trigger: state
       entity_id: binary_sensor.kitchen_human_presence_presence
-      from: 'off'
-      to: 'on'
-  action:
-    - service: switch.turn_on
-#включение первого канала на реле
+      from: "off"
+      to: "on"
+    - trigger: state
+      entity_id: binary_sensor.kukhnia_dvizhenie_rabochaia_zona_occupancy
+      from: "off"
+      to: "on"
+  conditions:
+    # первые 3 минуты после перезапуска HA/Z2M датчики приходят из кэша
+    - condition: state
+      entity_id: binary_sensor.zigbee_settled
+      state: "on"
+    - condition: state
       entity_id: switch.kitchen_light_workarea_l1
+      state: "off"
+  actions:
+    - action: switch.turn_on
+      target:
+        entity_id: switch.kitchen_light_workarea_l1
 
 ## Выключение
-- alias: kitchen_presence_workzone_off
-  initial_state: true
-  trigger:
-    - platform: state
-      entity_id: binary_sensor.kitchen_human_presence_presence
-      from: 'on'
-      to: 'off'
+- id: kitchen_presence_workzone_off
+  alias: kitchen_presence_workzone_off
+  mode: single
+  max_exceeded: silent
+  triggers:
+    # to: off без from — ловит и возврат датчика из unavailable
+    - trigger: state
+      entity_id:
+        - binary_sensor.kitchen_human_presence_presence
+        - binary_sensor.kukhnia_dvizhenie_rabochaia_zona_occupancy
+        - binary_sensor.kukhnia_dvizhenie_occupancy
+      to: "off"
       for:
         minutes: 1
-  action:
-    - service: switch.turn_off
-#выключение первого канала на реле
+    - trigger: state
+      entity_id: sensor.kitchen_human_presence_motion_state
+      to: static
+      for:
+        minutes: 30
+      id: stuck_static
+  conditions:
+    - condition: state
       entity_id: switch.kitchen_light_workarea_l1
+      state: "on"
+    - or:
+        # все три датчика молчат минуту
+        - condition: state
+          entity_id:
+            - binary_sensor.kitchen_human_presence_presence
+            - binary_sensor.kukhnia_dvizhenie_rabochaia_zona_occupancy
+            - binary_sensor.kukhnia_dvizhenie_occupancy
+          state: "off"
+          for:
+            minutes: 1
+        # радар залип: 30 мин static, а PIR рабочей зоны всё это время молчит
+        - and:
+            - condition: trigger
+              id: stuck_static
+            - condition: state
+              entity_id: binary_sensor.kukhnia_dvizhenie_rabochaia_zona_occupancy
+              state: "off"
+              for:
+                minutes: 30
+  actions:
+    - action: switch.turn_off
+      target:
+        entity_id: switch.kitchen_light_workarea_l1
 
 ## ------------------------ Присутствие в санузле 1 этаж  ----------------------
 #Включение: яркость спотов по освещённости ДО включения света, ночью минимальная
