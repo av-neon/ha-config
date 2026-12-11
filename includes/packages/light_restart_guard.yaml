@@ -1,6 +1,7 @@
 # Защита от самопроизвольного включения света при перезапуске HA / Zigbee2MQTT.
 #
-# 1. binary_sensor.zigbee_settled — "on", когда мост Z2M на связи дольше 3 минут.
+# 1. binary_sensor.zigbee_settled — "on", когда мост Z2M на связи дольше 3 минут
+#    (отсчёт идёт заново после каждого старта HA и переподключения Z2M).
 #    Пока он "off" (первые 3 минуты после старта HA или Z2M), автоматизации по
 #    движению не включают свет: Z2M в это время публикует состояния из кэша, и
 #    датчики движения приходят как "on" без реального движения.
@@ -43,14 +44,25 @@ light_restart_guard:
         - switch.badroom_downlight
         - switch.basement_lightstrip
         - light.kitchen_lightstrip
+        # Yeelight Wi-Fi (спальня, детская)
+        - light.liustra_v_spalne
+        - light.liustra_v_spalne_nightlight
+        - light.liustra_v_spalne_ambilight
+        - light.detskaia_detskaia_yeelight_ceiling20
+        - light.detskaia_detskaia_yeelight_ceiling20_ambilight
 
   template:
     - binary_sensor:
+        # Без delay_on: шаблон с delay_on восстанавливал "on" после перезапуска HA,
+        # а мост Z2M к моменту отрисовки уже был "on" — окно в 3 минуты не открывалось.
+        # last_changed моста сбрасывается при каждом старте HA и при переподключении Z2M;
+        # now() перерисовывает шаблон раз в минуту.
         - name: zigbee_settled
           unique_id: light_restart_guard_zigbee_settled
           icon: mdi:timer-sand-complete
-          state: "{{ is_state('binary_sensor.zigbee2mqtt_bridge_connection_state', 'on') }}"
-          delay_on: "00:03:00"
+          state: >-
+            {% set b = states.binary_sensor.zigbee2mqtt_bridge_connection_state %}
+            {{ b is not none and b.state == 'on' and (now() - b.last_changed).total_seconds() >= 180 }}
 
     - triggers:
         - trigger: time_pattern
