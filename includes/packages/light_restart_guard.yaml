@@ -42,7 +42,12 @@ light_restart_guard:
         - switch.hall_downlight_up_2floor
         - switch.entrance_hall
         - switch.badroom_downlight
-        - switch.basement_lightstrip
+        # реле подсветки подвала всегда включено, его не проверяем — проверяем сами ленты
+        - light.basement_lightstrip_white
+        - light.basement_lightstrip_big1
+        - light.basement_lightstrip_big2
+        - light.basement_lightstrip_1
+        - light.basement_lightstrip_2
         - light.kitchen_lightstrip
         # Yeelight Wi-Fi (спальня, детская)
         - light.liustra_v_spalne
