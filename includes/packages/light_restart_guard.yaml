@@ -23,7 +23,6 @@ light_restart_guard:
         - switch.porch_2_switch
         - switch.child_balcony
         - switch.child_downlight
-        - switch.kitchen_downlight
         - switch.kitchen_luster
         - switch.outside_balcony_2nd_floor
         - switch.2nd_floor_ironingroom
@@ -36,12 +35,10 @@ light_restart_guard:
         - switch.kitchen_light_workarea_l2
         - switch.zal_liustra_verkh
         - switch.hall_chandelier_1floor
-        - switch.hall_downlight_down_1floor
         - switch.hall_downlight_down_2floor
         - switch.hall_downlight_up_11floor
         - switch.hall_downlight_up_2floor
         - switch.entrance_hall
-        - switch.badroom_downlight
         # реле подсветки подвала всегда включено, его не проверяем — проверяем сами ленты
         - light.basement_lightstrip_white
         - light.basement_lightstrip_big1
@@ -49,6 +46,32 @@ light_restart_guard:
         - light.basement_lightstrip_1
         - light.basement_lightstrip_2
         - light.kitchen_lightstrip
+        # Споты Zigbee: реле спотов кухни, зала (1 этаж) и спальни держат включёнными, проверяем сами споты
+        - light.kitchen_dl1
+        - light.kitchen_dl2
+        - light.kitchen_dl3
+        - light.kitchen_dl4
+        - light.kitchen_dl5
+        - light.kitchen_dl6
+        - light.kitchen_dl7
+        - light.kitchen_dl8
+        - light.hall1_dl1
+        - light.hall1_dl2
+        - light.hall1_dl3
+        - light.hall1_dl4
+        - light.hall1_dl5
+        - light.hall1_dl6
+        - light.hall1_dl7
+        - light.hall1_dl8
+        - light.hall1_dl9
+        - light.hall1_dl10
+        - light.bedroom_dl1
+        - light.bedroom_dl2
+        - light.bedroom_dl3
+        - light.bedroom_dl4
+        - light.bedroom_dl5
+        - light.bedroom_dl6
+        - light.bedroom_dl7
         # Yeelight Wi-Fi (спальня, детская)
         - light.liustra_v_spalne
         - light.liustra_v_spalne_nightlight
