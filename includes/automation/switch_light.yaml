@@ -1,0 +1,189 @@
+# Кнопки/выключатели Zigbee2MQTT -> свет.
+# Во всех триггерах по *_action стоит not_from: unknown/unavailable:
+# при перезапуске HA или Z2M сенсор действия возвращается из unavailable/unknown,
+# и, если брокер отдаст старое значение ('single' и т.п.), toggle не сработает сам.
+
+# ----------------------- BSEED ----------------
+# - alias: switch_BSEED_test
+#   initial_state: true
+#   trigger:
+#     - platform: mqtt
+#       topic: "zigbee2mqtt/BSEED проходной второй"
+#   action:
+#     - choose:
+#       - conditions:
+#           - condition: template
+#             value_template: '{{ trigger.payload_json.state == "ON" }}'
+#         sequence:
+#           - service: switch.turn_on
+#             entity_id: switch.bseed_prokhodnoi_osnovnoi
+#       - conditions:
+#           - condition: template
+#             value_template: '{{ trigger.payload_json.state == "OFF" }}'
+#         sequence:
+#           - service: switch.turn_off
+#             entity_id: switch.bseed_prokhodnoi_osnovnoi
+
+
+# ----------------------- переключение подсветки на кухне ----------------
+- alias: switсh_backlight_kitchen
+  initial_state: true
+  trigger:
+    - platform: state
+      entity_id: sensor.kukhnia_knopka_action
+      to: 'single'
+      not_from: ['unknown', 'unavailable']
+  action:
+    - service: light.toggle
+      entity_id: light.kitchen_lightstrip
+
+# ----------------------- переключение подсветки в подвале ----------------
+- alias: switсh_basement_lightstrip
+  initial_state: true
+  trigger:
+    - platform: state
+      entity_id: sensor.button_basement_lightstrip_white_action
+      to: 'double'
+      not_from: ['unknown', 'unavailable']
+  action:
+    - service: light.toggle
+      entity_id: light.basement_lightstrip_white
+
+- alias: switсh_basement_lightstrip
+  initial_state: true
+  trigger:
+    - platform: state
+      entity_id: sensor.button_basement_lightstrip_white_action
+      to: 'single'
+      not_from: ['unknown', 'unavailable']
+  action:
+    - service: light.toggle
+      entity_id: light.basement_lightstrip_big1
+    - service: light.toggle
+      entity_id: light.basement_lightstrip_big2
+    - service: light.toggle
+      entity_id: light.basement_lightstrip_1
+    - service: light.toggle
+      entity_id: light.basement_lightstrip_2
+
+# ----------------------- переключение света во дворе 1 ----------------
+- alias: switсh_outside_light_1
+  initial_state: true
+  trigger:
+    - platform: state
+      entity_id: sensor.outside_selector_action
+      to: 'single_left'
+      not_from: ['unknown', 'unavailable']
+  action:
+    - service: switch.toggle
+      entity_id: switch.outside_light_1_switch
+
+# ----------------------- переключение света во дворе 2 ----------------
+# ВНИМАНИЕ: switch.outside_light_2_switch сейчас нет в HA (устройство удалено/переименовано)
+- alias: switсh_outside_light_2
+  initial_state: true
+  trigger:
+    - platform: state
+      entity_id: sensor.outside_selector_action
+      to: 'single_right'
+      not_from: ['unknown', 'unavailable']
+  action:
+    - service: switch.toggle
+      entity_id: switch.outside_light_2_switch
+
+# ----------------------- переключение света во гараже 1 ----------------
+- alias: switсh_downlight_garage1
+  initial_state: true
+  trigger:
+    - platform: state
+      entity_id: sensor.garazh_svet_1_action
+      to: 'single'
+      not_from: ['unknown', 'unavailable']
+  action:
+    - service: switch.toggle
+      entity_id: switch.garazh_vykliuchatel_spoty
+
+# ----------------------- переключение света во гараже 2 ----------------
+- alias: switсh_downlight_garage2
+  initial_state: true
+  trigger:
+    - platform: state
+      entity_id: sensor.garazh_svet_2_action
+      to: 'single'
+      not_from: ['unknown', 'unavailable']
+  action:
+    - service: switch.toggle
+      entity_id: switch.garazh_vykliuchatel_spoty
+
+# ----------------------- переключение спотов в зале -----------------------------------------------
+# Отключено 2026-12-07: MQTT-триггер на топик устройства срабатывает на каждую публикацию
+# состояния (в т.ч. при перезапуске HA/Z2M), устройство не присылало сообщений с 2024-05,
+# а switch.zal_spoty_verkh_left в HA не существует.
+# - alias: switch_downlight_hall_niz
+#   initial_state: true
+#   trigger:
+#     - platform: mqtt
+#       topic: "zigbee2mqtt/Зал - Споты_низ"
+#   action:
+#     - choose:
+#       - conditions:
+#           - condition: template
+#             value_template: '{{ trigger.payload_json.state_right == "ON" }}'
+#         sequence:
+#           - service: switch.turn_on
+#             entity_id: switch.zal_spoty_verkh_left
+#       - conditions:
+#           - condition: template
+#             value_template: '{{ trigger.payload_json.state_right == "OFF" }}'
+#         sequence:
+#           - service: switch.turn_off
+#             entity_id: switch.zal_spoty_verkh_left
+
+# ----------------------- переключение света на крыльце opple-1 ----------------
+- alias: switсh_downlight_krilco1
+  initial_state: true
+  trigger:
+    - platform: state
+      entity_id: sensor.outside_opple_4_action
+      to: 'button_1_single'
+      not_from: ['unknown', 'unavailable']
+  action:
+    - service: switch.toggle
+      entity_id: switch.porch_1_switch
+
+# ----------------------- переключение света на крыльце opple-2 ----------------
+- alias: switсh_light_krilco2
+  initial_state: true
+  trigger:
+    - platform: state
+      entity_id: sensor.outside_opple_4_action
+      to: 'button_2_single'
+      not_from: ['unknown', 'unavailable']
+  action:
+    - service: switch.toggle
+      entity_id: switch.porch_2_switch
+
+# ----------------------- переключение света во дворе opple-1 ----------------
+- alias: switсh_outside_opple_light_1
+  initial_state: true
+  trigger:
+    - platform: state
+      entity_id: sensor.outside_opple_4_action
+      to: 'button_3_single'
+      not_from: ['unknown', 'unavailable']
+  action:
+    - service: switch.toggle
+      entity_id: switch.outside_light_1_switch
+
+# ----------------------- переключение света во дворе opple-2 ----------------
+# ВНИМАНИЕ: switch.outside_light_2_switch сейчас нет в HA
+- alias: switсh_outside_opple_light_2
+  initial_state: true
+  trigger:
+    - platform: state
+      entity_id: sensor.outside_opple_4_action
+      to: 'button_4_single'
+      not_from: ['unknown', 'unavailable']
+  action:
+    - service: switch.toggle
+      entity_id: switch.outside_light_2_switch
